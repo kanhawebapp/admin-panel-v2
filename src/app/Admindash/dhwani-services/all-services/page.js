@@ -12,7 +12,7 @@ import ProtectedActionButton from "@/components/Custom/ActionButton";
 import { gql } from "@apollo/client";
 import {
   DELETE_CATEGORY,
-  // GET_ASTRO_LIST,
+  GET_ASTRO_LIST,
   GET_CATEGORIES,
 } from "@/app/graphQL/astroHiring";
 
@@ -32,7 +32,6 @@ const GET_SERVICES = gql`
         name
         slug
       }
-   
     }
   }
 `;
@@ -72,24 +71,24 @@ const DELETE_SERVICE = gql`
     deleteService(id: $id)
   }
 `;
-// const GET_SERVICE_ASTROLOGERS = gql`
-//   query ($serviceId: ID!) {
-//     getServiceAstrologers(serviceId: $serviceId) {
-//       id
-//       price
+const GET_SERVICE_ASTROLOGERS = gql`
+  query ($serviceId: ID!) {
+    getServiceAstrologers(serviceId: $serviceId) {
+      id
+      price
 
-//       astrologer {
-//         id
-//         displayName
-//       }
-//     }
-//   }
-// `;
-// const SAVE_SERVICE_ASTROLOGERS = gql`
-//   mutation ($serviceId: ID!, $astrologers: [ServiceAstrologerInput!]!) {
-//     saveServiceAstrologers(serviceId: $serviceId, astrologers: $astrologers)
-//   }
-// `;
+      astrologer {
+        id
+        displayName
+      }
+    }
+  }
+`;
+const SAVE_SERVICE_ASTROLOGERS = gql`
+  mutation ($serviceId: ID!, $astrologers: [ServiceAstrologerInput!]!) {
+    saveServiceAstrologers(serviceId: $serviceId, astrologers: $astrologers)
+  }
+`;
 
 /* ------------------ COMPONENT ------------------ */
 
@@ -168,42 +167,22 @@ export default function DhwaniServicesAdmin() {
   const [preview, setPreview] = useState("");
   const [modalType, setModalType] = useState("service");
 
-  // const [mappingOpen, setMappingOpen] = useState(false);
+  const [mappingOpen, setMappingOpen] = useState(false);
 
-  // const [selectedService, setSelectedService] = useState(null);
+  const [selectedService, setSelectedService] = useState(null);
 
-  // const [mappedAstrologers, setMappedAstrologers] = useState([]);
-  // const { data: astroData } = useQuery(GET_ASTRO_LIST, {
-  //   variables: {
-  //     searchInput: {
-  //       page: 1,
-  //       limit: 50,
-  //     },
-  //   },
-  // });
-  // const [saveMappings] = useMutation(SAVE_SERVICE_ASTROLOGERS);
+  const [mappedAstrologers, setMappedAstrologers] = useState([]);
+  const { data: astroData } = useQuery(GET_ASTRO_LIST, {
+    variables: {
+      searchInput: {
+        page: 1,
+        limit: 50,
+      },
+    },
+  });
+  const [saveMappings] = useMutation(SAVE_SERVICE_ASTROLOGERS);
 
-  // const openMappingModal = async (service) => {
-  //   setSelectedService(service);
-
-  //   const res = await client.query({
-  //     query: GET_SERVICE_ASTROLOGERS,
-  //     variables: {
-  //       serviceId: service.id,
-  //     },
-  //     fetchPolicy: "network-only",
-  //   });
-
-  //   setMappedAstrologers(
-  //     res.data.getServiceAstrologers.map((a) => ({
-  //       astrologerId: a.astrologer.id,
-  //       displayName: a.astrologer.displayName,
-  //       price: a.price,
-  //     })),
-  //   );
-
-  //   setMappingOpen(true);
-  // };
+ 
 
   useEffect(() => {
     if (!editing || modalType !== "service") return;
@@ -275,35 +254,56 @@ export default function DhwaniServicesAdmin() {
       console.error("Service status update failed:", error);
     }
   };
-  /* ------------------ IMAGE ------------------ */
 
-  // const handleSaveMappings = async () => {
-  //   const invalid = mappedAstrologers.find((a) => !a.price);
+  const openMappingModal = async (service) => {
+    setSelectedService(service);
 
-  //   if (invalid) {
-  //     toast.error("Please enter price for all selected astrologers");
-  //     return;
-  //   }
+    const res = await client.query({
+      query: GET_SERVICE_ASTROLOGERS,
+      variables: {
+        serviceId: service.id,
+      },
+      fetchPolicy: "network-only",
+    });
 
-  //   await saveMappings({
-  //     variables: {
-  //       serviceId: selectedService.id,
+    setMappedAstrologers(
+      res.data.getServiceAstrologers.map((a) => ({
+        astrologerId: a.astrologer.id,
+        displayName: a.astrologer.displayName,
+        price: a.price,
+      })),
+    );
 
-  //       astrologers: mappedAstrologers.map((a) => ({
-  //         astrologerId: a.astrologerId,
-  //         price: Number(a.price),
-  //       })),
-  //     },
-  //   });
+    setMappingOpen(true);
+  };
+   const handleSaveMappings = async () => {
+    const invalid = mappedAstrologers.find((a) => !a.price);
 
-  //   toast.success("Mapping Saved");
+    if (invalid) {
+      toast.error("Please enter price for all selected astrologers");
+      return;
+    }
 
-  //   setMappingOpen(false);
-  // };
+    await saveMappings({
+      variables: {
+        serviceId: selectedService.id,
 
-  // const handleCancelMappings = () => {
-  //   setMappingOpen(false);
-  // };
+        astrologers: mappedAstrologers.map((a) => ({
+          astrologerId: a.astrologerId,
+          price: Number(a.price),
+        })),
+      },
+    });
+
+    toast.success("Mapping Saved");
+
+    setMappingOpen(false);
+  };
+
+  const handleCancelMappings = () => {
+    setMappingOpen(false);
+  };
+
 
   const handleImageChange = (e) => {
     const selectedFile = e.target.files[0];
@@ -322,11 +322,7 @@ export default function DhwaniServicesAdmin() {
       refetch,
     });
   };
-  // ---------------------------------------------
-  // ARRAY FIELD HELPERS
-  // ---------------------------------------------
 
-  // Add new item in array
   const addArrayItem = (field, initialValue) => {
     setForm((prev) => ({
       ...prev,
@@ -334,7 +330,7 @@ export default function DhwaniServicesAdmin() {
     }));
   };
 
-  // Remove item from array
+
   const removeArrayItem = (field, index) => {
     setForm((prev) => ({
       ...prev,
@@ -342,8 +338,7 @@ export default function DhwaniServicesAdmin() {
     }));
   };
 
-  // Update simple string array
-  // Example: highlights, howItWorks
+
   const updateArrayField = (field, index, value) => {
     setForm((prev) => ({
       ...prev,
@@ -353,8 +348,7 @@ export default function DhwaniServicesAdmin() {
     }));
   };
 
-  // Update object array
-  // Example: benefits, faqs, testimonials
+
   const updateNestedArrayField = (field, index, key, value) => {
     setForm((prev) => ({
       ...prev,
@@ -530,8 +524,8 @@ export default function DhwaniServicesAdmin() {
       .replace(/-+/g, "-");
   };
   const backendUrl = process.env.NEXT_PUBLIC_API_BASE_URL
-  ? new URL(process.env.NEXT_PUBLIC_API_BASE_URL).origin
-  : "";
+    ? new URL(process.env.NEXT_PUBLIC_API_BASE_URL).origin
+    : "";
   return (
     <div className="p-6">
       <div className="flex gap-3 mb-4">
@@ -573,20 +567,20 @@ export default function DhwaniServicesAdmin() {
                 key={cat.id}
                 className="bg-white flex items-center justify-evenly shadow rounded-xl p-2 overflow-hidden"
               >
-               {cat.image && (
-  <Image
-    src={
-      cat.image.startsWith("http")
-        ? cat.image
-        : `${backendUrl}${cat.image}`
-    }
-    alt={cat.name || "Category image"}
-    width={250}
-    height={150}
-    unoptimized
-    className="w-20 h-20 rounded-full object-cover"
-  />
-)}
+                {cat.image && (
+                  <Image
+                    src={
+                      cat.image.startsWith("http")
+                        ? cat.image
+                        : `${backendUrl}${cat.image}`
+                    }
+                    alt={cat.name || "Category image"}
+                    width={250}
+                    height={150}
+                    unoptimized
+                    className="w-20 h-20 rounded-full object-cover"
+                  />
+                )}
 
                 <div className="p-3">
                   <h3 className="font-semibold">{cat.name}</h3>
@@ -640,20 +634,20 @@ export default function DhwaniServicesAdmin() {
                   <div className="flex flex-col items-center">
                     <h3 className="font-semibold">{item.name}</h3>
 
-                           {item.image && (
-  <Image
-    src={
-      item.image.startsWith("http")
-        ? item.image
-        : `${backendUrl}${item.image}`
-    }
-    alt={item.name || "Service image"}
-    width={250}
-    height={150}
-    unoptimized
-    className="w-20 h-20 rounded-full object-cover"
-  />
-)}
+                    {item.image && (
+                      <Image
+                        src={
+                          item.image.startsWith("http")
+                            ? item.image
+                            : `${backendUrl}${item.image}`
+                        }
+                        alt={item.name || "Service image"}
+                        width={250}
+                        height={150}
+                        unoptimized
+                        className="w-20 h-20 rounded-full object-cover"
+                      />
+                    )}
 
                     <p className="text-sm">
                       Category: {item.category?.name || "None"}
@@ -715,6 +709,12 @@ export default function DhwaniServicesAdmin() {
                         />
                       </button>
                     </div>
+                         <button
+                    onClick={() => openMappingModal(item)}
+                    className="bg-green-600 cursor-pointer text-white px-2 mt-2 py-1 text-xs rounded"
+                  >
+                    Map Astrologers
+                  </button>
                   </div>
                 </div>
               );
@@ -723,15 +723,13 @@ export default function DhwaniServicesAdmin() {
         </div>
       </div>
 
-    {open && (
-  <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-[9999]">
-    <div
-      className={`bg-white p-6 rounded-2xl max-h-[90vh] overflow-y-auto shadow-2xl transition-all duration-300 ${
-        modalType === "category"
-          ? "w-[40%]"
-          : "w-[70%]"
-      }`}
-    >
+      {open && (
+        <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-[9999]">
+          <div
+            className={`bg-white p-6 rounded-2xl max-h-[90vh] overflow-y-auto shadow-2xl transition-all duration-300 ${
+              modalType === "category" ? "w-[40%]" : "w-[70%]"
+            }`}
+          >
             <div className="flex justify-between items-center">
               <h2 className="text-xl font-semibold mb-4">
                 {modalType === "category"
@@ -1409,7 +1407,7 @@ export default function DhwaniServicesAdmin() {
         </div>
       )}
 
-      {/* {mappingOpen && (
+      {mappingOpen && (
         <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
           <div className="bg-white w-[700px] rounded-lg p-5">
             <h2 className="text-xl font-semibold mb-4">Map Astrologers</h2>
@@ -1491,7 +1489,7 @@ export default function DhwaniServicesAdmin() {
             </div>
           </div>
         </div>
-      )} */}
+      )}
     </div>
   );
 }
