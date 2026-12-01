@@ -358,3 +358,94 @@ export const DELETE_PUJA_SERVICE = gql`
     deletePujaReview(id: $id)
   }
 `;
+
+
+export const GET_HEALING_ENQUIRIES = gql`
+  query GetHealingEnquiries(
+    $search: String
+    $startDate: String
+    $endDate: String
+    $page: Int
+    $limit: Int
+  ) {
+    getHealingEnquiries(
+      search: $search
+      startDate: $startDate
+      endDate: $endDate
+      page: $page
+      limit: $limit
+    ) {
+      enquiries {
+        id
+        name
+        phone
+        dob
+        gender
+        concern
+        tag
+        createdAt
+      }
+
+      stats {
+        total
+        today
+        thisMonth
+      }
+
+      totalRecords
+      totalPages
+      currentPage
+    }
+  }
+`;
+
+export const GET_LANGUAGES = gql`
+  query GetLanguages {
+    getLanguages {
+      id
+      name
+      slug
+      sortOrder
+      isActive
+    }
+  }
+`;
+
+export const CREATE_LANGUAGE = gql`
+  mutation CreateLanguage($input: CreateLanguageInput!) {
+    createLanguage(input: $input) {
+      id
+      name
+      slug
+      sortOrder
+      isActive
+    }
+  }
+`;
+
+export const UPDATE_LANGUAGE = gql`
+  mutation UpdateLanguage($input: UpdateLanguageInput!) {
+    updateLanguage(input: $input) {
+      id
+      name
+      slug
+      sortOrder
+      isActive
+    }
+  }
+`;
+
+export const DELETE_LANGUAGE = gql`
+  mutation DeleteLanguage($id: ID!) {
+    deleteLanguage(id: $id)
+  }
+`;
+
+export const UPDATE_LANGUAGE_STATUS = gql`
+  mutation UpdateLanguageStatus($id: ID!, $status: Boolean!) {
+    updateLanguageStatus(id: $id, status: $status) {
+      id
+      isActive
+    }
+  }
+`;

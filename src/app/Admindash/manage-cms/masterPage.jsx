@@ -29,7 +29,11 @@ export default function MasterManager({
 
   const [updateStatus] = useMutation(UPDATE_STATUS);
 
-  const items = data?.getSkills || data?.getProblems || [];
+ const items =
+  data?.getSkills ||
+  data?.getProblems ||
+  data?.getLanguages ||
+  [];
 
   const filtered = useMemo(() => {
     return items.filter((x) =>
@@ -92,7 +96,10 @@ export default function MasterManager({
           <input
             placeholder={`Search ${title}`}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+        onChange={(e) => {
+  setSearch(e.target.value);
+  setPage(1);
+}}
             className="w-full rounded-full border-gray-300 border py-3 pl-10 pr-4"
           />
         </div>
