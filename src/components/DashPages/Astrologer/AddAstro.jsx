@@ -21,6 +21,7 @@ import {
   GET_SKILLS,
   UPDATE_ASTROLOGER,
 } from "../../../app/graphQL/astroHiring";
+import { GET_LANGUAGES } from "@/app/graphQL/homeGql";
 const ADD_ASTROLOGER = gql`
   mutation AddAstrologer($data: AddAstrologerInput!) {
     addAstrologer(data: $data) {
@@ -87,7 +88,6 @@ export default function AddAstro() {
     skip: !isEditMode,
   });
 
-
   const [existingDocs, setExistingDocs] = useState({});
   const { data: appData, loading: appLoading } = useQuery(
     GET_APPLICATION_BY_ID,
@@ -99,20 +99,20 @@ export default function AddAstro() {
 
   const [addAstrologer, { loading: addLoading, error }] =
     useMutation(ADD_ASTROLOGER);
-const [updateAstrologer, { loading: updateLoading }] = useMutation(
-  UPDATE_ASTROLOGER,
-  {
-    refetchQueries: [
-      {
-        query: GET_ASTROLOGER_BY_ID,
-        variables: {
-          id: astrologerId,
+  const [updateAstrologer, { loading: updateLoading }] = useMutation(
+    UPDATE_ASTROLOGER,
+    {
+      refetchQueries: [
+        {
+          query: GET_ASTROLOGER_BY_ID,
+          variables: {
+            id: astrologerId,
+          },
         },
-      },
-    ],
-    awaitRefetchQueries: true,
-  }
-);
+      ],
+      awaitRefetchQueries: true,
+    },
+  );
 
   const [dummyLoading, setDummyLoading] = useState(false);
 
@@ -423,7 +423,7 @@ const [updateAstrologer, { loading: updateLoading }] = useMutation(
       },
     });
     console.log("KYC DATA:", app.kycDetail);
-   const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/adminAuth/api/upload-documents`;
+    const BASE_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL}/adminAuth/api/upload-documents`;
     setExistingDocs({
       aadhaar: app.kycDetail?.aadhaarImage
         ? BASE_URL + app.kycDetail.aadhaarImage
@@ -529,7 +529,7 @@ const [updateAstrologer, { loading: updateLoading }] = useMutation(
 
       if (path.startsWith("http")) return path;
 
-       return `${process.env.NEXT_PUBLIC_API_BASE_URL}${path}`;
+      return `${process.env.NEXT_PUBLIC_API_BASE_URL}${path}`;
     };
 
     setExistingDocs({
@@ -540,52 +540,49 @@ const [updateAstrologer, { loading: updateLoading }] = useMutation(
     });
   }, [astroData, reset]);
 
- useEffect(() => {
-  if (!pincode || pincode.toString().length !== 6) {
-    return;
-  }
-
-  const timer = setTimeout(async () => {
-    try {
-      const res = await fetch(
-        `https://api.pincodeapi.in/api/v1/pincode/${pincode}`
-      );
-
-      if (!res.ok) {
-        setValue("countryStateCity.country", "");
-        setValue("countryStateCity.state", "");
-        setValue("countryStateCity.city", "");
-        return;
-      }
-
-      const data = await res.json();
-
-      const postOffice = data?.data?.post_offices?.[0];
-
-      if (postOffice) {
-        setValue("countryStateCity.country", "India");
-        setValue(
-          "countryStateCity.state",
-          postOffice.state || ""
-        );
-        setValue(
-          "countryStateCity.city",
-          postOffice.district || postOffice.office_name || ""
-        );
-      }
-    } catch (error) {
-      console.error("Pincode fetch error:", error);
+  useEffect(() => {
+    if (!pincode || pincode.toString().length !== 6) {
+      return;
     }
-  }, 500);
 
-  return () => clearTimeout(timer);
-}, [pincode, setValue]);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `https://api.pincodeapi.in/api/v1/pincode/${pincode}`,
+        );
+
+        if (!res.ok) {
+          setValue("countryStateCity.country", "");
+          setValue("countryStateCity.state", "");
+          setValue("countryStateCity.city", "");
+          return;
+        }
+
+        const data = await res.json();
+
+        const postOffice = data?.data?.post_offices?.[0];
+
+        if (postOffice) {
+          setValue("countryStateCity.country", "India");
+          setValue("countryStateCity.state", postOffice.state || "");
+          setValue(
+            "countryStateCity.city",
+            postOffice.district || postOffice.office_name || "",
+          );
+        }
+      } catch (error) {
+        console.error("Pincode fetch error:", error);
+      }
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [pincode, setValue]);
 
   const onSubmit = async (formData) => {
     try {
       const fd = new FormData();
- 
-       console.log("FORM GENDER:", formData.gender);
+
+      console.log("FORM GENDER:", formData.gender);
 
       if (formData.profilePic instanceof File) {
         fd.append("profilePic", formData.profilePic);
@@ -598,7 +595,7 @@ const [updateAstrologer, { loading: updateLoading }] = useMutation(
       });
 
       const uploadRes = await fetch(
-         `${process.env.NEXT_PUBLIC_API_BASE_URL}/adminAuth/api/upload-documents`,
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/adminAuth/api/upload-documents`,
         {
           method: "POST",
           body: fd,
@@ -609,27 +606,27 @@ const [updateAstrologer, { loading: updateLoading }] = useMutation(
       const existingData = isEditMode
         ? astroData?.getAstrologerById
         : appData?.getApplicationById;
-     const safeFiles = {
-  profilePic:
-    typeof uploadedFiles?.profilePic === "string"
-      ? uploadedFiles.profilePic
-      : existingData?.profilePic || null,
+      const safeFiles = {
+        profilePic:
+          typeof uploadedFiles?.profilePic === "string"
+            ? uploadedFiles.profilePic
+            : existingData?.profilePic || null,
 
-  aadhaar:
-    typeof uploadedFiles?.aadhaar === "string"
-      ? uploadedFiles.aadhaar
-      : existingData?.kycDetail?.aadhaarImage || null,
+        aadhaar:
+          typeof uploadedFiles?.aadhaar === "string"
+            ? uploadedFiles.aadhaar
+            : existingData?.kycDetail?.aadhaarImage || null,
 
-  panCard:
-    typeof uploadedFiles?.panCard === "string"
-      ? uploadedFiles.panCard
-      : existingData?.kycDetail?.panImage || null,
+        panCard:
+          typeof uploadedFiles?.panCard === "string"
+            ? uploadedFiles.panCard
+            : existingData?.kycDetail?.panImage || null,
 
-  passbook:
-    typeof uploadedFiles?.passbook === "string"
-      ? uploadedFiles.passbook
-      : existingData?.kycDetail?.passbookImage || null,
-};
+        passbook:
+          typeof uploadedFiles?.passbook === "string"
+            ? uploadedFiles.passbook
+            : existingData?.kycDetail?.passbookImage || null,
+      };
 
       const payload = mapAstrologerPayload({
         ...formData,
@@ -650,11 +647,7 @@ const [updateAstrologer, { loading: updateLoading }] = useMutation(
             data: payload,
           },
         });
-        console.log(
-  "UPDATE RESPONSE:",
-  res?.data?.updateAstrologer
-);
-      
+        console.log("UPDATE RESPONSE:", res?.data?.updateAstrologer);
 
         toast.success("Astrologer updated successfully ✅");
         router.replace("/Admindash/astrologer/astrologer-list");
@@ -704,9 +697,13 @@ const [updateAstrologer, { loading: updateLoading }] = useMutation(
   const { data: skillsData } = useQuery(GET_SKILLS);
 
   const { data: problemsData } = useQuery(GET_PROBLEMS);
+  const { data: languagesData } = useQuery(GET_LANGUAGES);
   const skillOptions =
     skillsData?.getSkills?.filter((x) => x.isActive)?.map((x) => x.name) || [];
-
+const languagesOptions =
+  languagesData?.getLanguages
+    ?.filter((x) => x.isActive)
+    ?.map((x) => x.name) || [];
   const problemOptions =
     problemsData?.getProblems?.filter((x) => x.isActive)?.map((x) => x.name) ||
     [];
@@ -722,7 +719,7 @@ const [updateAstrologer, { loading: updateLoading }] = useMutation(
       label: "Language Known",
       name: "languages",
       placeholder: "Select Language",
-      options: ["English", "Hindi", "Punjabi", "Malayalam", "Telugu", "Tamil", "Kannada", "Sanskrit", "Gujarati","Bangla" ],
+      options: languagesOptions,
     },
     {
       label: "Problems Handled",
@@ -1013,14 +1010,14 @@ const [updateAstrologer, { loading: updateLoading }] = useMutation(
                 alt="user"
                 className="input-img-side"
               />
-         <CustomInput
-  className="w-full outline-none border-0 border-none bg-transparent"
-  type="text"
-  inputMode="numeric"
-  maxLength={6}
-  placeholder="Enter pincode"
-  {...register("pincode")}
-/>
+              <CustomInput
+                className="w-full outline-none border-0 border-none bg-transparent"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="Enter pincode"
+                {...register("pincode")}
+              />
             </div>
             {errors.pincode && (
               <p className="text-red-500 text-xs">{errors.pincode.message}</p>
@@ -1228,8 +1225,8 @@ const [updateAstrologer, { loading: updateLoading }] = useMutation(
                             <>
                               <input
                                 {...register(`pricing.${index}.price`, {
-                                     setValueAs: (value) => value === "" ? "" : Number(value),
-
+                                  setValueAs: (value) =>
+                                    value === "" ? "" : Number(value),
                                 })}
                                 placeholder=" Offer"
                                 className="border placeholder:text-xs placeholder:text-gray-300 border-gray-200 rounded-xl p-1 text-sm w-1/3"
@@ -1237,8 +1234,8 @@ const [updateAstrologer, { loading: updateLoading }] = useMutation(
 
                               <input
                                 {...register(`pricing.${index}.offerPrice`, {
-                                     setValueAs: (value) => value === "" ? "" : Number(value),
-
+                                  setValueAs: (value) =>
+                                    value === "" ? "" : Number(value),
                                 })}
                                 placeholder="Price"
                                 className="border placeholder:text-xs placeholder:text-gray-300 border-gray-200 rounded-xl p-1 text-sm w-1/3"
@@ -1248,8 +1245,8 @@ const [updateAstrologer, { loading: updateLoading }] = useMutation(
 
                           <input
                             {...register(`pricing.${index}.commissionPercent`, {
-                                setValueAs: (value) => value === "" ? "" : Number(value),
-
+                              setValueAs: (value) =>
+                                value === "" ? "" : Number(value),
                             })}
                             placeholder="%"
                             className={`border border-gray-200 placeholder:text-xs placeholder:text-gray-300 rounded-xl p-1 text-sm ${
