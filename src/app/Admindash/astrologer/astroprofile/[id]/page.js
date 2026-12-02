@@ -9,7 +9,9 @@ import {
   GET_ASTROLOGER_GIFT_HISTORY,
   GET_ASTROLOGER_REVIEWS,
   MANAGE_ASTROLOGER_WALLET,
+  UPDATE_ASTROLOGER_RANK,
   UPDATE_AVAILABILITY,
+  UPDATE_GLOBAL_AVAILABILITY,
 } from "@/app/graphQL/astroHiring";
 import { formatDate } from "@/app/helper/helper";
 import CustomButton from "@/components/Custom/CustomButtom";
@@ -31,8 +33,7 @@ import { usePermissions } from "@/context/PermissionContext";
 export default function Page() {
   const { can, isSuperAdmin } = usePermissions();
 
-const canViewProfile =
-  isSuperAdmin || can("astroprofile", "view");
+  const canViewProfile = isSuperAdmin || can("astroprofile", "view");
   const [activeTab, setActiveTab] = useState("call");
   const [openPopup, setOpenPopUp] = useState(false);
   const dispatch = useDispatch();
@@ -46,7 +47,7 @@ const canViewProfile =
       id: astrologerId,
     },
     skip: !astrologerId,
-  fetchPolicy: "network-only",
+    fetchPolicy: "network-only",
   });
   const [openModal, setOpenModal] = useState(false);
   const [selectedSession, setSelectedSession] = useState(null);
@@ -68,7 +69,7 @@ const canViewProfile =
   const chatPricing = astrologerprofile?.pricing?.find(
     (item) => item.type === "CHAT",
   );
-    const giftPricing = astrologerprofile?.pricing?.find(
+  const giftPricing = astrologerprofile?.pricing?.find(
     (item) => item.type === "GIFT_COMMISSION",
   );
   const {
@@ -93,14 +94,59 @@ const canViewProfile =
     },
     skip: !astrologerId,
   });
-  const dashboardStats = statsData?.getAstrologerDashboardStats;
+
+  const [isEditingRank, setIsEditingRank] = useState(false);
+
+  const [rank, setRank] = useState(0);
+
   useEffect(() => {
-  }, [dashboardStats]);
+    if (astrologerprofile) {
+      setRank(astrologerprofile.rank ?? 0);
+    }
+  }, [astrologerprofile?.rank]);
+
+  const [updateAstrologerRank, { loading: rankLoading }] = useMutation(
+    UPDATE_ASTROLOGER_RANK,
+    {
+      onCompleted: (data) => {
+        setRank(data.updateAstrologerRank.rank);
+        setIsEditingRank(false);
+      },
+      onError: (error) => {
+        console.error(error);
+      },
+    },
+  );
+
+  const handleRankUpdate = async () => {
+    const parsedRank = Number(rank);
+
+    if (rank === "" || !Number.isInteger(parsedRank) || parsedRank < 0) {
+      alert("Rank cannot be negative or empty");
+      return;
+    }
+
+    await updateAstrologerRank({
+      variables: {
+        id: astrologerprofile.id,
+        rank: parsedRank,
+      },
+    });
+  };
+
+  const dashboardStats = statsData?.getAstrologerDashboardStats;
+  useEffect(() => {}, [dashboardStats]);
+  const [globalAvailability, setGlobalAvailability] = useState({
+    call: false,
+    chat: false,
+    live: false,
+    promotional: false,
+  });
+
   const [availability, setAvailability] = useState({
     call: false,
     chat: false,
     live: false,
-    online: false,
     promotional: false,
   });
 
@@ -157,54 +203,72 @@ const canViewProfile =
 
   const [updateAvailability, { loading: availabilityLoading }] =
     useMutation(UPDATE_AVAILABILITY);
+  const [updateGlobalAvailability, { loading: globalAvailabilityLoading }] =
+    useMutation(UPDATE_GLOBAL_AVAILABILITY);
   useEffect(() => {
     if (!astrologerprofile) return;
 
+    // Global Availability
+    setGlobalAvailability({
+      call: astrologerprofile.isGlobalCall ?? false,
+      chat: astrologerprofile.isGlobalChat ?? false,
+      live: astrologerprofile.isGlobalLive ?? false,
+      promotional: astrologerprofile.isGlobalPromotional ?? false,
+    });
+
+    // Online Availability
     setAvailability({
       call: astrologerprofile.isCallActive ?? false,
-
       chat: astrologerprofile.isChatActive ?? false,
-
       live: astrologerprofile.isLiveActive ?? false,
-
-      online: astrologerprofile.isOnline ?? false,
-
       promotional: astrologerprofile.isPromotional ?? false,
     });
   }, [astrologerprofile]);
 
-  const handleAvailabilityChange = async (field, value) => {
-    try {
-      setAvailability((prev) => ({
-        ...prev,
-        [field]: value,
-      }));
+  const handleAvailabilityChange = async (field, value, type = "online") => {
+    const isGlobal = type === "global";
 
+    const setState = isGlobal ? setGlobalAvailability : setAvailability;
+
+    const previousState = isGlobal ? globalAvailability : availability;
+
+    const fields = isGlobal
+      ? {
+          call: "isGlobalCall",
+          chat: "isGlobalChat",
+          live: "isGlobalLive",
+          promotional: "isGlobalPromotional",
+        }
+      : {
+          call: "isCallActive",
+          chat: "isChatActive",
+          live: "isLiveActive",
+          promotional: "isPromotional",
+        };
+
+    setState((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+
+    try {
       const variables = {
         astrologerId,
-        ...(field === "chat" && {
-          isChatActive: value,
-        }),
-
-        ...(field === "call" && {
-          isCallActive: value,
-        }),
-
-        ...(field === "live" && {
-          isLiveActive: value,
-        }),
-        ...(field === "promotional" && {
-          isPromotional: value,
-        }),
+        [fields[field]]: value,
       };
 
-      await updateAvailability({
-        variables,
-      });
+      if (isGlobal) {
+        await updateGlobalAvailability({ variables });
+      } else {
+        await updateAvailability({ variables });
+      }
 
       toast.success("Updated");
     } catch (err) {
       console.error(err);
+
+      setState(previousState);
+
       toast.error("Failed");
     }
   };
@@ -268,30 +332,95 @@ const canViewProfile =
     return <Skenton />;
   }
   if (!canViewProfile) {
-  return (
-    <div className="p-10 text-center">
-      <h2 className="text-xl font-bold">
-        Access Denied
-      </h2>
-      <p className="text-gray-500">
-        You don't have permission to view this profile.
-      </p>
-    </div>
-  );
-}
+    return (
+      <div className="p-10 text-center">
+        <h2 className="text-xl font-bold">Access Denied</h2>
+        <p className="text-gray-500">
+          You don't have permission to view this profile.
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="min-h-screen w-full  flex flex-col gap-2">
       <div className="shadow-md rounded-xl p-3 bg-purple-200 mb-6 flex items-center justify-between">
         <h2 className="text-xl font-bold text-purple-900">
           Astrologer Profile
         </h2>
-        <CustomButton
-          variant={"gray"}
-          className="px-3 py-1"
-          onClick={openWallet}
-        >
-          Manage Wallet
-        </CustomButton>
+
+        <div className="flex items-center gap-5">
+          {/* Rank Section */}
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-purple-900">Rank:</span>
+
+            {isEditingRank ? (
+              <>
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={rank}
+                  onChange={(e) => {
+                    const value = e.target.value;
+
+                    if (value === "") {
+                      setRank("");
+                      return;
+                    }
+
+                    const parsedValue = Number(value);
+
+                    if (Number.isInteger(parsedValue) && parsedValue >= 0) {
+                      setRank(parsedValue);
+                    }
+                  }}
+                  className="w-20 px-2 py-1 rounded-md border border-purple-400 outline-none text-center bg-white text-purple-900"
+                />
+
+                <button
+                  onClick={handleRankUpdate}
+                  disabled={rankLoading}
+                  className="px-3 py-1 bg-green-600 text-white rounded-full text-[10px] hover:bg-green-700 disabled:opacity-50"
+                >
+                  {rankLoading ? "Updating..." : "Update"}
+                </button>
+
+                <button
+                  onClick={() => {
+                    setRank(astrologerprofile?.rank ?? 0);
+                    setIsEditingRank(false);
+                  }}
+                  disabled={rankLoading}
+                  className="px-3 py-1 bg-gray-500 text-white rounded-full text-[10px] hover:bg-gray-600"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="font-bold text-purple-900 text-lg">
+                  {rank}
+                </span>
+
+                <button
+                  onClick={() => setIsEditingRank(true)}
+                  className="px-3 py-1 bg-black text-white rounded-full text-[10px] hover:bg-purple-800"
+                >
+                  Edit
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Wallet Button */}
+          <CustomButton
+            variant={"gray"}
+            className="px-3 py-1"
+            onClick={openWallet}
+          >
+            Manage Wallet
+          </CustomButton>
+        </div>
       </div>
       {/* <AlertLoading show={accountloading} title="Please Wait..." /> */}
       {openPopup && (
@@ -363,7 +492,7 @@ const canViewProfile =
             <div className="flex items-center gap-4">
               <div className="">
                 <Image
-                   src={`${process.env.NEXT_PUBLIC_API_BASE_URL}${astrologerprofile?.profilePic}`}
+                  src={`${process.env.NEXT_PUBLIC_API_BASE_URL}${astrologerprofile?.profilePic}`}
                   alt="Profile"
                   width={150}
                   height={150}
@@ -377,7 +506,7 @@ const canViewProfile =
                   {astrologerprofile?.displayName || astrologerprofile?.name}
                 </span>
                 <small className="font-semibold text-gray-600  break-words">
-                  Astrologer ID : {astrologerprofile?.id?.slice(0,8)}
+                  Astrologer ID : {astrologerprofile?.id?.slice(0, 8)}
                 </small>
               </div>
             </div>
@@ -395,15 +524,20 @@ const canViewProfile =
                 <div className="font-semibold text-sm">Mobile:</div>
                 <div className="text-sm">{astrologerprofile?.contactNo}</div>
               </div>
-         <div className="flex justify-between items-start">
-  <div className="font-semibold text-sm">Address:</div>
+              <div className="flex justify-between items-start">
+                <div className="font-semibold text-sm">Address:</div>
 
-  <div className="text-sm text-right max-w-[220px] break-all">
-    {[address?.street, address?.city, address?.state, address?.country]
-      .filter(Boolean)
-      .join(", ")}
-  </div>
-</div>
+                <div className="text-sm text-right max-w-[220px] break-all">
+                  {[
+                    address?.street,
+                    address?.city,
+                    address?.state,
+                    address?.country,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </div>
+              </div>
               <div className="flex justify-between items-center">
                 <div className="font-semibold text-sm">Experience:</div>
 
@@ -416,24 +550,24 @@ const canViewProfile =
 
                 <div className="text-sm">{astrologerprofile?.gender}</div>
               </div>
-         <div className="flex justify-between items-start">
-  <div className="font-semibold text-sm">Languages:</div>
+              <div className="flex justify-between items-start">
+                <div className="font-semibold text-sm">Languages:</div>
 
-  <div className="text-sm text-right max-w-[220px] break-words">
-    {Array.isArray(astrologerprofile?.languages)
-      ? astrologerprofile.languages.join(", ")
-      : astrologerprofile?.languages}
-  </div>
-</div>
-          <div className="flex justify-between items-start">
-  <div className="font-semibold text-sm">Skills:</div>
+                <div className="text-sm text-right max-w-[220px] break-words">
+                  {Array.isArray(astrologerprofile?.languages)
+                    ? astrologerprofile.languages.join(", ")
+                    : astrologerprofile?.languages}
+                </div>
+              </div>
+              <div className="flex justify-between items-start">
+                <div className="font-semibold text-sm">Skills:</div>
 
-  <div className="text-sm text-right max-w-[220px] break-words">
-    {Array.isArray(astrologerprofile?.skills)
-      ? astrologerprofile.skills.join(", ")
-      : astrologerprofile?.skills}
-  </div>
-</div>
+                <div className="text-sm text-right max-w-[220px] break-words">
+                  {Array.isArray(astrologerprofile?.skills)
+                    ? astrologerprofile.skills.join(", ")
+                    : astrologerprofile?.skills}
+                </div>
+              </div>
               <div className="mt-4">
                 <h6 className="font-semibold mb-2">About</h6>
 
@@ -456,31 +590,92 @@ const canViewProfile =
             <hr className="text-gray-300" />
 
             <div className="flex flex-col gap-2 py-3">
+              <h6 className="text-sm font-semibold">Global Availability:</h6>
+
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-gray-700">
+                  Call
+                </label>
+
+                <CustomToggle
+                  id="global-call"
+                  checked={globalAvailability.call}
+                  disabled={globalAvailabilityLoading}
+                  onChange={(val) =>
+                    handleAvailabilityChange("call", val, "global")
+                  }
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-gray-700">
+                  Chat
+                </label>
+
+                <CustomToggle
+                  id="global-chat"
+                  checked={globalAvailability.chat}
+                  disabled={globalAvailabilityLoading}
+                  onChange={(val) =>
+                    handleAvailabilityChange("chat", val, "global")
+                  }
+                />
+              </div>
+
+              {/* <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-gray-700">
+                  Live
+                </label>
+
+                <CustomToggle
+                  id="global-live"
+                  checked={globalAvailability.live}
+                  disabled={globalAvailabilityLoading}
+                  onChange={(val) =>
+                    handleAvailabilityChange("live", val, "global")
+                  }
+                />
+              </div> */}
+
+              {/* <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-gray-700">
+                  Promotional
+                </label>
+
+                <CustomToggle
+                  id="global-promotional"
+                  checked={globalAvailability.promotional}
+                  disabled={globalAvailabilityLoading}
+                  onChange={(val) =>
+                    handleAvailabilityChange("promotional", val, "global")
+                  }
+                />
+              </div> */}
+            </div>
+
+            <hr className="text-gray-300" />
+
+            <div className="flex flex-col gap-2 py-3">
               <div className="flex items-center justify-between">
                 <h6 className="text-sm font-semibold">Online Availability:</h6>
-                <div className="flex items-center gap-3">
-                  {/* <CustomButton
-                    variant={"black"}
-                    onClick={() => alert("Edit clicked")}
-                    className="px-2 py-[2px] text-[10px] transition"
-                  >
-                    Edit
-                  </CustomButton> */}
-                </div>
               </div>
 
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium text-gray-700">
                   Call
                 </label>
+
                 <div className="flex items-center gap-5">
                   <label className="text-sm font-semibold text-gray-700">
-                    ₹ {callPricing?.price || callPricing?.price || 0}
+                    ₹ {callPricing?.price || 0}
                   </label>
+
                   <CustomToggle
-                    id="call"
+                    id="online-call"
                     checked={availability.call}
-                    disabled={!astrologerprofile?.isEligibleCall}
+                    disabled={
+                      !astrologerprofile?.isEligibleCall || availabilityLoading
+                    }
                     onChange={(val) => handleAvailabilityChange("call", val)}
                   />
                 </div>
@@ -490,61 +685,74 @@ const canViewProfile =
                 <label className="text-sm font-medium text-gray-700">
                   Chat
                 </label>
+
                 <div className="flex items-center gap-5">
                   <label className="text-sm font-semibold text-gray-700">
-                    ₹ {chatPricing?.price || chatPricing?.price || 0}
+                    ₹ {chatPricing?.price || 0}
                   </label>
+
                   <CustomToggle
-                    id="chat"
+                    id="online-chat"
                     checked={availability.chat}
-                    disabled={!astrologerprofile?.isEligibleChat}
+                    disabled={
+                      !astrologerprofile?.isEligibleChat || availabilityLoading
+                    }
                     onChange={(val) => handleAvailabilityChange("chat", val)}
                   />
                 </div>
               </div>
 
+              {/* LIVE */}
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium text-gray-700">
                   Live
                 </label>
 
                 <CustomToggle
-                  id="live"
+                  id="online-live"
                   checked={availability.live}
+                  disabled={availabilityLoading}
                   onChange={(val) => handleAvailabilityChange("live", val)}
                 />
               </div>
+
+              {/* PROMOTIONAL */}
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium text-gray-700">
                   Promotional
                 </label>
 
                 <CustomToggle
-                  id="promotional"
+                  id="online-promotional"
                   checked={availability.promotional}
+                  disabled={availabilityLoading}
                   onChange={(val) =>
                     handleAvailabilityChange("promotional", val)
                   }
                 />
               </div>
+
+              {/* COMMISSION */}
               <div>
                 <h3>Commission Percentage</h3>
-           
-              <div className="grid grid-cols-2 gap-3 text-xs ">
-                <div className="flex items-center gap-2">
-                  <h2>Chat : </h2>
-                  <span> {chatPricing?.commissionPercent  || 0} %</span>
-                </div>
-                   <div className="flex items-center gap-2">
-                  <h2>Call :</h2>
-                  <span> {callPricing?.commissionPercent  || 0} %</span>
-                </div>
-                 <div className="flex items-center gap-2">
-                  <h2>Gift : </h2>
-                  <span> {giftPricing?.commissionPercent  || 0} %</span>
+
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="flex items-center gap-2">
+                    <h2>Chat :</h2>
+                    <span>{chatPricing?.commissionPercent || 0} %</span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <h2>Call :</h2>
+                    <span>{callPricing?.commissionPercent || 0} %</span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <h2>Gift :</h2>
+                    <span>{giftPricing?.commissionPercent || 0} %</span>
+                  </div>
                 </div>
               </div>
-                 </div>
             </div>
 
             <hr className="text-gray-300" />
@@ -575,7 +783,7 @@ const canViewProfile =
                       <Image
                         height={100}
                         width={100}
-                         src={`${process.env.NEXT_PUBLIC_API_BASE_URL}${doc.image}`}
+                        src={`${process.env.NEXT_PUBLIC_API_BASE_URL}${doc.image}`}
                         alt={doc.label}
                         unoptimized
                         className="h-24 w-24 object-cover rounded-md"
