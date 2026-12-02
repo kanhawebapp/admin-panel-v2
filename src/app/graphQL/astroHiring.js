@@ -187,7 +187,7 @@ export const GET_ASTROLOGER_BY_ID = gql`
       displayName
       profilePic
       dateOfBirth
-
+      rank
       email
       contactNo
       createdAt
@@ -213,6 +213,8 @@ export const GET_ASTROLOGER_BY_ID = gql`
       isEligibleCall
       isEligibleVideo
       isEligibleAudio
+      isGlobalChat
+      isGlobalCall
       pricing {
         type
         price
@@ -245,14 +247,8 @@ export const GET_ASTROLOGER_BY_ID = gql`
   }
 `;
 export const UPDATE_ASTROLOGER = gql`
-  mutation UpdateAstrologer(
-    $astrologerId: ID!
-    $data: UpdateAstrologerInput!
-  ) {
-    updateAstrologer(
-      astrologerId: $astrologerId
-      data: $data
-    ) {
+  mutation UpdateAstrologer($astrologerId: ID!, $data: UpdateAstrologerInput!) {
+    updateAstrologer(astrologerId: $astrologerId, data: $data) {
       id
       name
       email
@@ -436,6 +432,26 @@ export const UPDATE_AVAILABILITY = gql`
       isCallActive
       isLiveActive
       isPromotional
+    }
+  }
+`;
+
+export const UPDATE_GLOBAL_AVAILABILITY = gql`
+  mutation UpdateAstrologerGlobalAvailability(
+    $astrologerId: String!
+    $isGlobalCall: Boolean
+    $isGlobalChat: Boolean
+  ) {
+    updateAstrologerGlobalAvailability(
+      astrologerId: $astrologerId
+      isGlobalCall: $isGlobalCall
+      isGlobalChat: $isGlobalChat
+    ) {
+      id
+      isGlobalCall
+      isGlobalChat
+      isEligibleCall
+      isEligibleChat
     }
   }
 `;
@@ -666,9 +682,9 @@ export const GET_ASTRO_LIST = gql`
         createdAt
         isDeleted
         deletedAt
-  deletedById
-  deletedByName
-  deleteRemark
+        deletedById
+        deletedByName
+        deleteRemark
       }
     }
   }
@@ -1158,7 +1174,11 @@ export const GET_ASTROLOGER_PAYOUT_HISTORY = gql`
   }
 `;
 export const EXPORT_PAYOUT_REPORT = gql`
-  mutation ExportPayoutReport($fromDate: String!, $toDate: String!,     $remark: String) {
+  mutation ExportPayoutReport(
+    $fromDate: String!
+    $toDate: String!
+    $remark: String
+  ) {
     exportPayoutReport(fromDate: $fromDate, toDate: $toDate, remark: $remark) {
       astrologerId
       astrologerName
@@ -1201,12 +1221,8 @@ export const EXPORT_PAYOUT_REPORT = gql`
 `;
 
 export const GET_REFUND_REQUESTS = gql`
-  query GetRefundRequests(
-    $searchInput: RefundRequestSearchInput
-  ) {
-    getRefundRequests(
-      searchInput: $searchInput
-    ) {
+  query GetRefundRequests($searchInput: RefundRequestSearchInput) {
+    getRefundRequests(searchInput: $searchInput) {
       totalCount
       currentPage
       totalPages
@@ -1225,7 +1241,7 @@ export const GET_REFUND_REQUESTS = gql`
 
         transactionId
         orderId
-sessionDate
+        sessionDate
         sessionDuration
         ratePerMin
 
@@ -1258,12 +1274,8 @@ sessionDate
 `;
 
 export const CREATE_REFUND_REQUEST = gql`
-  mutation CreateRefundRequest(
-    $input: CreateRefundRequestInput!
-  ) {
-    createRefundRequest(
-      input: $input
-    ) {
+  mutation CreateRefundRequest($input: CreateRefundRequestInput!) {
+    createRefundRequest(input: $input) {
       id
       status
 
@@ -1272,7 +1284,7 @@ export const CREATE_REFUND_REQUEST = gql`
       refundDuration
       refundAmount
       refundReason
-sessionDate
+      sessionDate
       requestedByStaffId
       requestedByStaffName
 
@@ -1282,12 +1294,8 @@ sessionDate
 `;
 
 export const APPROVE_REFUND_REQUEST = gql`
-  mutation ApproveRefundRequest(
-    $id: ID!
-  ) {
-    approveRefundRequest(
-      id: $id
-    ) {
+  mutation ApproveRefundRequest($id: ID!) {
+    approveRefundRequest(id: $id) {
       id
       status
 
@@ -1302,14 +1310,8 @@ export const APPROVE_REFUND_REQUEST = gql`
 `;
 
 export const REJECT_REFUND_REQUEST = gql`
-  mutation RejectRefundRequest(
-    $id: ID!
-    $reason: String!
-  ) {
-    rejectRefundRequest(
-      id: $id
-      reason: $reason
-    ) {
+  mutation RejectRefundRequest($id: ID!, $reason: String!) {
+    rejectRefundRequest(id: $id, reason: $reason) {
       id
       status
 
@@ -1321,8 +1323,6 @@ export const REJECT_REFUND_REQUEST = gql`
     }
   }
 `;
-
-
 
 export const GET_ADMIN_SERVICE_BOOKING_REPORT = gql`
   query GetAdminServiceBookingReport(
@@ -1348,13 +1348,22 @@ export const GET_ADMIN_SERVICE_BOOKING_REPORT = gql`
         bookingStatus
         bookingDate
         assignedTo
-        amount 
-        couponName 
-        couponType 
+        amount
+        couponName
+        couponType
         discountAmount
-        cashbackAmount 
+        cashbackAmount
         finalPaidAmount
       }
+    }
+  }
+`;
+
+export const UPDATE_ASTROLOGER_RANK = gql`
+  mutation UpdateAstrologerRank($id: String!, $rank: Int!) {
+    updateAstrologerRank(id: $id, rank: $rank) {
+      id
+      rank
     }
   }
 `;
