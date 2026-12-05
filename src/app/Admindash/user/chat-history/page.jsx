@@ -351,7 +351,7 @@ export default function UserChatHistoryPage() {
             ?.toUpperCase();
 
           return (
-         <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3">
               {row.status === "COMPLETED" && (
                 <>
                   <button
@@ -448,9 +448,9 @@ export default function UserChatHistoryPage() {
                     </button>
                   )}
 
-                  {!refundStatus && (
+                  {!refundStatus && Number(row.durationSec || 0) >= 30 && (
                     <button
-                    className="cursor-pointer"
+                      className="cursor-pointer"
                       type="button"
                       title="Request refund"
                       onClick={() => {
@@ -460,12 +460,29 @@ export default function UserChatHistoryPage() {
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
+                        height={18}
+                        width={18}
+                        viewBox="0 0 640 640"
                       >
-                        <path d="M12 3a9 9 0 1 0 8.49 12H18.3a7 7 0 1 1-1.95-7.05L14 10.3h7V3.3l-2.25 2.25A8.96 8.96 0 0 0 12 3Z" />
+                        <path
+                          fill="rgb(30, 48, 80)"
+                          d="M160 128C160 110.3 174.3 96 192 96L456 96C469.3 96 480 106.7 480 120C480 133.3 469.3 144 456 144L379.3 144C397 163.8 409.4 188.6 414 216L456 216C469.3 216 480 226.7 480 240C480 253.3 469.3 264 456 264L414 264C403.6 326.2 353.2 374.9 290.2 382.9L434.6 486C449 496.3 452.3 516.3 442 530.6C431.7 544.9 411.7 548.3 397.4 538L173.4 378C162.1 370 157.3 355.5 161.5 342.2C165.7 328.9 178.1 320 192 320L272 320C307.8 320 338.1 296.5 348.3 264L184 264C170.7 264 160 253.3 160 240C160 226.7 170.7 216 184 216L348.3 216C338.1 183.5 307.8 160 272 160L192 160C174.3 160 160 145.7 160 128z"
+                        />
+                      </svg>
+                    </button>
+                  )}
+
+                  {row.hasRemedy && (
+                    <button
+                      title="View Remedy"
+                      onClick={() => {
+                        setSelectedSession(row.sessionId);
+                        setOpenRemedyModal(true);
+                      }}
+                      className="flex hover:scale-105 cursor-pointer items-center justify-center text-green-600 hover:text-green-800"
+                    >
+                      <svg height={20} width={20} viewBox="0 0 640 640">
+                        <path d="M311.6 95C297.5 75.5 274.9 64 250.9 64C209.5 64 176 97.5 176 138.9L176 141.3C176 205.7 258 274.7 298.2 304.6C311.2 314.3 328.7 314.3 341.7 304.6C381.9 274.6 463.9 205.7 463.9 141.3L463.9 138.9C463.9 97.5 430.4 64 389 64C365 64 342.4 75.5 328.3 95L320 106.7L311.6 95zM141.3 405.5L98.7 448L64 448C46.3 448 32 462.3 32 480L32 544C32 561.7 46.3 576 64 576L384.5 576C413.5 576 441.8 566.7 465.2 549.5L591.8 456.2C609.6 443.1 613.4 418.1 600.3 400.3C587.2 382.5 562.2 378.7 544.4 391.8L424.6 480L312 480C298.7 480 288 469.3 288 456C288 442.7 298.7 432 312 432L384 432C401.7 432 416 417.7 416 400C416 382.3 401.7 368 384 368L231.8 368C197.9 368 165.3 381.5 141.3 405.5z" />
                       </svg>
                     </button>
                   )}
