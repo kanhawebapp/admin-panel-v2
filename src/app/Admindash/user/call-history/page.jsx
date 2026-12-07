@@ -341,7 +341,7 @@ const refundStatusMap = useMemo(() => {
                 {formattedStatus}
               </span>
 
-              {(status === "CANCELLED" || status === "REJECTED") && row.by && (
+              {(status === "CANCELLED" || status === "REJECTED" || status === "COMPLETED") && row.by && (
                 <span className="text-[10px] mt-1 text-red-500 font-medium">
                   {row.by}
                 </span>
