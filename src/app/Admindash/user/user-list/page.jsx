@@ -23,7 +23,7 @@ const GET_USERS = gql`
         id
         name
         mobile
-        gender
+        source
         isActive
         userCoins
 
@@ -44,6 +44,7 @@ export default function UsersListPage() {
   const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(50);
+  const [searchSource, setSearchSource] = useState("");
   const [filters, setFilters] = useState({
     query: "",
     mobile: "",
@@ -52,62 +53,74 @@ export default function UsersListPage() {
     filterType: "",
     startDate: "",
     endDate: "",
+      source: "",
   });
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setPage(1);
-      setFilters({
-        query: searchName,
-        mobile: searchMobile,
-        minBalance: minBalance,
-        maxBalance: maxBalance,
-        filterType: searchFilterType,
-        startDate,
-        endDate,
-      });
-    }, 500);
+ useEffect(() => {
+  const timer = setTimeout(() => {
+    setPage(1);
 
-    return () => clearTimeout(timer);
-  }, [
-    searchName,
-    searchMobile,
-    minBalance,
-    maxBalance,
-    searchFilterType,
-    startDate,
-    endDate,
-  ]);
+    setFilters({
+      query: searchName,
+      mobile: searchMobile,
+      minBalance,
+      maxBalance,
+      filterType: searchFilterType,
+      startDate,
+      endDate,
+      source: searchSource,
+    });
+  }, 500);
 
-  const searchInput = {
-    page,
-    limit,
-  };
-  const [updateUserStatus] = useMutation(UPDATE_USER_STATUS);
-  if (filters.minBalance !== "") {
-    searchInput.minBalance = Number(filters.minBalance);
-  }
+  return () => clearTimeout(timer);
+}, [
+  searchName,
+  searchMobile,
+  minBalance,
+  maxBalance,
+  searchFilterType,
+  startDate,
+  endDate,
+  searchSource,
+]);
 
-  if (filters.maxBalance !== "") {
-    searchInput.maxBalance = Number(filters.maxBalance);
-  }
-  if (filters.query) {
-    searchInput.query = filters.query;
-  }
+const searchInput = {
+  page,
+  limit,
+};
 
-  if (filters.mobile) {
-    searchInput.mobile = filters.mobile;
-  }
+if (filters.minBalance !== "") {
+  searchInput.minBalance = Number(filters.minBalance);
+}
 
-  if (filters.filterType) {
-    searchInput.filterType = filters.filterType;
-  }
+if (filters.maxBalance !== "") {
+  searchInput.maxBalance = Number(filters.maxBalance);
+}
 
-  if (filters.filterType === "CUSTOM" && filters.startDate && filters.endDate) {
-    searchInput.startDate = filters.startDate;
+if (filters.query) {
+  searchInput.query = filters.query;
+}
 
-    searchInput.endDate = filters.endDate;
-  }
+if (filters.mobile) {
+  searchInput.mobile = filters.mobile;
+}
+
+if (filters.source) {
+  searchInput.source = filters.source;
+}
+
+if (filters.filterType) {
+  searchInput.filterType = filters.filterType;
+}
+
+if (
+  filters.filterType === "CUSTOM" &&
+  filters.startDate &&
+  filters.endDate
+) {
+  searchInput.startDate = filters.startDate;
+  searchInput.endDate = filters.endDate;
+}
 
   // API CALL
   const { data, loading, error, refetch } = useQuery(GET_USERS, {
@@ -174,22 +187,22 @@ export default function UsersListPage() {
           </div>
         ),
       },
-      {
-        header: "Gender",
-        render: (row) => (
-          <span
-            className={`px-3 py-1 rounded-full text-xs font-semibold ${
-              row.gender === "MALE"
-                ? "bg-blue-100 text-blue-700"
-                : row.gender === "FEMALE"
-                  ? "bg-pink-100 text-pink-700"
-                  : "bg-gray-100 text-gray-700"
-            }`}
-          >
-            {row.gender || "N/A"}
-          </span>
-        ),
-      },
+   {
+  header: "Source",
+  render: (row) => (
+    <span
+      className={`px-3 py-1 rounded-full text-xs font-semibold ${
+        row.source === "ANDROID"
+          ? "bg-green-100 text-green-700"
+          : row.source === "WEB"
+            ? "bg-blue-100 text-blue-700"
+            : "bg-purple-100 text-purple-700"
+      }`}
+    >
+      {row.source || "N/A"}
+    </span>
+  ),
+},
             {
         header: "Contact",
         render: (row) => (
@@ -326,6 +339,16 @@ export default function UsersListPage() {
           onChange={(e) => setMaxBalance(e.target.value)}
           className="border rounded-full border-gray-300 placeholder:text-gray-300 px-4 py-1 outline-none"
         />
+        <select
+  value={searchSource}
+  onChange={(e) => setSearchSource(e.target.value)}
+  className="border rounded-full border-gray-300 px-4 py-2 outline-none"
+>
+  <option value="">All Sources</option>
+  <option value="WEB">Web</option>
+  <option value="ANDROID">Android</option>
+ 
+</select>
         <select
           value={searchFilterType}
           onChange={(e) => setSearchFilterType(e.target.value)}
