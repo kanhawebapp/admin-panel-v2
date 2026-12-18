@@ -540,44 +540,6 @@ export default function AddAstro() {
     });
   }, [astroData, reset]);
 
-  useEffect(() => {
-    if (!pincode || pincode.toString().length !== 6) {
-      return;
-    }
-
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(
-          `https://api.pincodeapi.in/api/v1/pincode/${pincode}`,
-        );
-
-        if (!res.ok) {
-          setValue("countryStateCity.country", "");
-          setValue("countryStateCity.state", "");
-          setValue("countryStateCity.city", "");
-          return;
-        }
-
-        const data = await res.json();
-
-        const postOffice = data?.data?.post_offices?.[0];
-
-        if (postOffice) {
-          setValue("countryStateCity.country", "India");
-          setValue("countryStateCity.state", postOffice.state || "");
-          setValue(
-            "countryStateCity.city",
-            postOffice.district || postOffice.office_name || "",
-          );
-        }
-      } catch (error) {
-        console.error("Pincode fetch error:", error);
-      }
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, [pincode, setValue]);
-
   const onSubmit = async (formData) => {
     try {
       const fd = new FormData();
@@ -729,11 +691,26 @@ const languagesOptions =
     },
   ];
 
-  useEffect(() => {
-    if (errors && Object.keys(errors).length) {
-      console.log("❌ FORM ERRORS:", errors);
+ useEffect(() => {
+  if (errors && Object.keys(errors).length) {
+    console.log("❌ FORM ERRORS:", errors);
+
+    const firstErrorField = ["expertise", "languages", "problems"].find(
+      (field) => errors[field]
+    );
+
+    if (firstErrorField) {
+      setTimeout(() => {
+        document
+          .querySelector(`[data-validation-field="${firstErrorField}"]`)
+          ?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
+      }, 100);
     }
-  }, [errors]);
+  }
+}, [errors]);
 
   const Toggle = ({ value, onChange }) => (
     <button
@@ -1055,10 +1032,12 @@ const languagesOptions =
               </label>
 
               <CustomInput
-                className="w-full outline-none  bg-transparent"
+            
                 {...register("countryStateCity.country")}
-                placeholder="Auto fetched country"
-                readOnly
+                 className="border border-gray-400 rounded-full px-2 p-1"
+                placeholder="Enter country..."
+                type="text"
+                inputMode="numeric"
               />
             </div>
 
@@ -1068,10 +1047,10 @@ const languagesOptions =
               </label>
 
               <CustomInput
-                className="w-full outline-none  bg-transparent"
+                 className="border border-gray-400 rounded-full px-2 p-1"
                 {...register("countryStateCity.state")}
-                placeholder="Auto fetched state"
-                readOnly
+                placeholder="Enter state"
+         
               />
             </div>
 
@@ -1081,10 +1060,10 @@ const languagesOptions =
               </label>
 
               <CustomInput
-                className="w-full outline-none  bg-transparent"
+                 className="border border-gray-400 rounded-full px-2 p-1"
                 {...register("countryStateCity.city")}
-                placeholder="Auto fetched city"
-                readOnly
+                placeholder="Enter city"
+              
               />
             </div>
           </div>
@@ -1134,28 +1113,48 @@ const languagesOptions =
         </div>
 
         <div className="grid grid-cols-2 gap-5 ">
-          <div className="flex flex-col gap-2">
-            {selectFields.map((field, idx) => (
-              <Controller
-                key={idx}
-                name={field.name}
-                control={control}
-                render={({ field: rhfField }) => (
-                  <MultiSelect
-                    label={field.label}
-                    options={field.options}
-                    placeholder={field.placeholder}
-                    multiple
-                    selected={rhfField.value}
-                    setSelected={rhfField.onChange}
-                  />
-                )}
+        <div className="flex flex-col gap-3">
+    {selectFields.map((field) => {
+      const fieldError = errors[field.name];
+
+      return (
+        <div
+          key={field.name}
+          data-validation-field={field.name}
+          className={`rounded-xl border p-3 transition-all duration-200 ${
+            fieldError
+              ? "border-red-500 bg-red-50 shadow-[0_0_0_2px_rgba(239,68,68,0.12)]"
+              : "border-transparent bg-white"
+          }`}
+        >
+          <Controller
+            name={field.name}
+            control={control}
+            render={({ field: rhfField }) => (
+              <MultiSelect
+                label={field.label}
+                options={field.options}
+                placeholder={field.placeholder}
+                multiple
+                selected={rhfField.value || []}
+                setSelected={rhfField.onChange}
               />
-            ))}
-            {errors.label && (
-              <p className="text-red-500 text-xs">{errors.label.message}</p>
             )}
-          </div>
+          />
+
+          {fieldError && (
+            <div
+              role="alert"
+              className="mt-2 flex items-center gap-2 rounded-lg bg-red-100 px-3 py-2 text-sm font-medium text-red-700"
+            >
+              <span className="text-base">⚠</span>
+              <span>{fieldError.message}</span>
+            </div>
+          )}
+        </div>
+      );
+    })}
+  </div>
           <div className="p-4 rounded-xl flex flex-col gap-2 border border-gray-200 bg-white w-full">
             <h2 className="font-semibold text-sm text-center">
               Astrologer Charges
