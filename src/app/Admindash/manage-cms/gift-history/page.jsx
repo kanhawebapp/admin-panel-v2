@@ -1,10 +1,10 @@
-
 "use client";
 
 import React, { useState } from "react";
 import { gql } from "@apollo/client";
 import { useQuery } from "@apollo/client/react";
 import Image from "next/image";
+import Link from "next/link";
 
 export const GET_ASTROLOGER_GIFT_HISTORY = gql`
   query GetGiftHistory($page: Int!, $limit: Int!) {
@@ -28,6 +28,8 @@ export const GET_ASTROLOGER_GIFT_HISTORY = gql`
         userName
         userMobile
         astrologerName
+        userId
+        astrologerId
         astrologerDisplayName
         giftName
         giftImage
@@ -70,7 +72,7 @@ export default function AstrologerGiftHistory() {
     {
       variables: { page, limit },
       fetchPolicy: "network-only",
-    }
+    },
   );
 
   const response = data?.getGiftHistory;
@@ -109,11 +111,13 @@ export default function AstrologerGiftHistory() {
 
     // ASTROLOGER NAME FILTER
     const astrologerName = (
-      item.astrologerDisplayName || item.astrologerName || ""
+      item.astrologerDisplayName ||
+      item.astrologerName ||
+      ""
     ).toLowerCase();
 
     const astrologerNameMatch = astrologerName.includes(
-      appliedFilters.astrologerName.toLowerCase().trim()
+      appliedFilters.astrologerName.toLowerCase().trim(),
     );
 
     // DATE FILTER (INDIAN TIMEZONE)
@@ -128,15 +132,9 @@ export default function AstrologerGiftHistory() {
       (itemDate && itemDate >= appliedFilters.fromDate);
 
     const toDateMatch =
-      !appliedFilters.toDate ||
-      (itemDate && itemDate <= appliedFilters.toDate);
+      !appliedFilters.toDate || (itemDate && itemDate <= appliedFilters.toDate);
 
-    return (
-      userNameMatch &&
-      astrologerNameMatch &&
-      fromDateMatch &&
-      toDateMatch
-    );
+    return userNameMatch && astrologerNameMatch && fromDateMatch && toDateMatch;
   });
 
   // APPLY FILTER BUTTON
@@ -168,13 +166,10 @@ export default function AstrologerGiftHistory() {
 
   return (
     <div className="space-y-6">
-
       {/* HEADER */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold text-gray-900">
-            Gift History
-          </h2>
+          <h2 className="text-xl font-bold text-gray-900">Gift History</h2>
 
           <p className="mt-1 text-sm text-gray-500">
             Track gift transactions, astrologer earnings and Dhwani commissions.
@@ -193,29 +188,7 @@ export default function AstrologerGiftHistory() {
 
       {/* FILTER SECTION */}
       <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-
-        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h3 className="font-semibold text-gray-800">
-              Filter Gift History
-            </h3>
-
-            <p className="mt-1 text-xs text-gray-500">
-              Search transactions by date, user or astrologer.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="text-sm font-semibold text-red-500 transition hover:text-red-700"
-          >
-            Reset Filters
-          </button>
-        </div>
-
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
           {/* FROM DATE */}
           <div>
             <label className="mb-2 block text-sm font-medium text-gray-700">
@@ -232,7 +205,7 @@ export default function AstrologerGiftHistory() {
                   fromDate: e.target.value,
                 }))
               }
-              className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+              className="w-full rounded-full border border-gray-200 px-3 py-2 text-sm outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
             />
           </div>
 
@@ -252,7 +225,7 @@ export default function AstrologerGiftHistory() {
                   toDate: e.target.value,
                 }))
               }
-              className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+              className="w-full rounded-full border border-gray-200 px-3 py-2 text-sm outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
             />
           </div>
 
@@ -272,7 +245,7 @@ export default function AstrologerGiftHistory() {
                   userName: e.target.value,
                 }))
               }
-              className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+              className="w-full rounded-full border border-gray-200 px-3 py-2 text-sm outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
             />
           </div>
 
@@ -292,19 +265,17 @@ export default function AstrologerGiftHistory() {
                   astrologerName: e.target.value,
                 }))
               }
-              className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+              className="w-full rounded-full border border-gray-200 px-3 py-2 text-sm outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
             />
           </div>
-
         </div>
 
         {/* FILTER BUTTONS */}
         <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
-
           <button
             type="button"
             onClick={handleResetFilters}
-            className="rounded-lg border border-gray-200 bg-white px-5 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+            className="rounded-full border border-gray-200 bg-white px-5 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-50"
           >
             Clear
           </button>
@@ -312,19 +283,16 @@ export default function AstrologerGiftHistory() {
           <button
             type="button"
             onClick={handleApplyFilters}
-            className="rounded-lg bg-purple-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-purple-700"
+            className="rounded-full bg-purple-600 px-6 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-purple-700"
           >
             Apply Filters
           </button>
-
         </div>
-
       </div>
 
       {/* FINANCIAL SUMMARY */}
       {summary && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
           <SummaryCard
             title="Total Gift Amount"
             amount={formatCurrency(summary.totalGiftAmount)}
@@ -348,58 +316,12 @@ export default function AstrologerGiftHistory() {
             icon="💰"
             color="blue"
           />
-
-          <SummaryCard
-            title="Unconfigured Gifts"
-            amount={summary.unconfiguredGiftCount}
-            subtitle={`${formatCurrency(summary.unconfiguredGiftAmount)} pending commission`}
-            icon="⚠️"
-            color="orange"
-          />
-
-        </div>
-      )}
-
-      {/* COMMISSION STATUS */}
-      {summary && (
-        <div
-          className={`flex flex-col gap-2 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
-            summary.isCommissionSummaryComplete
-              ? "border-green-200 bg-green-50"
-              : "border-orange-200 bg-orange-50"
-          }`}
-        >
-          <div>
-            <p className="text-sm font-semibold text-gray-800">
-              Commission Configuration Status
-            </p>
-
-            <p className="mt-1 text-xs text-gray-600">
-              {summary.isCommissionSummaryComplete
-                ? "All gift transactions have configured commission details."
-                : "Some gift transactions are missing commission configuration."}
-            </p>
-          </div>
-
-          <span
-            className={`w-fit rounded-full px-3 py-1 text-xs font-bold ${
-              summary.isCommissionSummaryComplete
-                ? "bg-green-100 text-green-700"
-                : "bg-orange-100 text-orange-700"
-            }`}
-          >
-            {summary.isCommissionSummaryComplete
-              ? "Complete"
-              : "Incomplete"}
-          </span>
         </div>
       )}
 
       {/* TABLE */}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-
         <div className="flex flex-col gap-2 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-
           <div>
             <h3 className="font-semibold text-gray-800">
               All Gift Transactions
@@ -413,21 +335,15 @@ export default function AstrologerGiftHistory() {
           <span className="w-fit rounded-full bg-purple-100 px-3 py-1 text-xs font-semibold text-purple-700">
             {filteredHistory.length} Records
           </span>
-
         </div>
 
         {loading ? (
-
           <div className="flex flex-col items-center justify-center gap-3 p-12">
             <div className="h-9 w-9 animate-spin rounded-full border-4 border-purple-200 border-t-purple-600" />
 
-            <p className="text-sm text-gray-500">
-              Loading gift history...
-            </p>
+            <p className="text-sm text-gray-500">Loading gift history...</p>
           </div>
-
         ) : error ? (
-
           <div className="p-10 text-center">
             <p className="font-medium text-red-600">
               Failed to load gift history.
@@ -440,9 +356,7 @@ export default function AstrologerGiftHistory() {
               Try Again
             </button>
           </div>
-
         ) : filteredHistory.length === 0 ? (
-
           <div className="p-12 text-center">
             <div className="text-4xl">🎁</div>
 
@@ -451,7 +365,8 @@ export default function AstrologerGiftHistory() {
             </h3>
 
             <p className="mt-1 text-sm text-gray-500">
-              Try changing your filters or reset them to see all gift transactions.
+              Try changing your filters or reset them to see all gift
+              transactions.
             </p>
 
             <button
@@ -461,22 +376,16 @@ export default function AstrologerGiftHistory() {
               Clear Filters
             </button>
           </div>
-
         ) : (
-
           <>
-
             {/* TABLE */}
             <div className="overflow-x-auto">
-
               <table className="w-full min-w-[1250px] text-left">
-
                 <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
-
                   <tr>
-                    <th className="px-5 py-4">#</th>
-                    <th className="px-5 py-4">Sender</th>
-                    <th className="px-5 py-4">Receiver</th>
+                    <th className="px-5 py-4">S.No</th>
+                    <th className="px-5 py-4">User</th>
+                    <th className="px-5 py-4">Astrologer</th>
                     <th className="px-5 py-4">Gift Details</th>
                     <th className="px-5 py-4">Gift Price</th>
                     <th className="px-5 py-4">Astrologer Commission</th>
@@ -484,55 +393,49 @@ export default function AstrologerGiftHistory() {
                     <th className="px-5 py-4">Status</th>
                     <th className="px-5 py-4">Date & Time</th>
                   </tr>
-
                 </thead>
 
                 <tbody className="divide-y divide-gray-100">
-
                   {filteredHistory.map((item, index) => (
-
                     <tr
                       key={item.id}
                       className="transition hover:bg-purple-50/40"
                     >
-
-                      {/* INDEX */}
                       <td className="px-5 py-4 text-sm text-gray-500">
                         {(page - 1) * limit + index + 1}
                       </td>
 
-                      {/* SENDER */}
                       <td className="px-5 py-4">
-                        <p className="whitespace-nowrap text-sm font-semibold text-gray-800">
-                          {item.userName || "N/A"}
-                        </p>
+                        <Link
+                          href={`/Admindash/user/userprofile/${item.userId}`}
+                          className="text-xs font-semibold text-violet-600 hover:underline"
+                        >
+                          {item.userName}
+                        </Link>
 
                         <p className="mt-1 text-xs text-gray-400">
-                          {item.userMobile || "N/A"}
+                          {item.userId.slice(0, 8) || "N/A"}
                         </p>
                       </td>
 
-                      {/* RECEIVER */}
                       <td className="px-5 py-4">
-                        <p className="whitespace-nowrap text-sm font-semibold text-gray-800">
-                          {item.astrologerDisplayName ||
-                            item.astrologerName ||
-                            "N/A"}
-                        </p>
+                        <Link
+                          href={`/Admindash/astrologer/astroprofile/${item.astrologerId}`}
+                          className="text-xs font-semibold text-violet-600 hover:underline"
+                        >
+                          {item.astrologerDisplayName}
+                        </Link>
 
                         {item.astrologerDisplayName && (
                           <p className="mt-1 text-xs text-gray-400">
-                            {item.astrologerName || ""}
+                            {item.astrologerId.slice(0, 8) || ""}
                           </p>
                         )}
                       </td>
 
-                      {/* GIFT DETAILS */}
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
-
                           {item.giftImage ? (
-
                             <Image
                               src={
                                 item.giftImage.startsWith("http")
@@ -543,34 +446,30 @@ export default function AstrologerGiftHistory() {
                               width={44}
                               height={44}
                               unoptimized
-                              className="h-11 w-11 rounded-lg border border-gray-100 bg-gray-50 object-contain p-1"
+                              className="h-10 w-10 rounded-full border border-gray-100 bg-gray-50 object-contain p-1"
                             />
-
                           ) : (
-
-                            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-purple-50 text-xl">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-50 text-xl">
                               🎁
                             </div>
-
                           )}
 
-                          <span className="text-sm font-semibold text-gray-800">
+                          <span className="text-xs font-semibold text-gray-800">
                             {item.giftName || "N/A"}
                           </span>
-
                         </div>
                       </td>
 
                       {/* GIFT PRICE */}
                       <td className="px-5 py-4">
-                        <span className="rounded-full bg-purple-50 px-3 py-1.5 text-sm font-bold text-purple-700">
+                        <span className="rounded-full bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-700">
                           {formatCurrency(item.giftPrice)}
                         </span>
                       </td>
 
                       {/* ASTROLOGER COMMISSION */}
                       <td className="px-5 py-4">
-                        <p className="text-sm font-bold text-green-700">
+                        <p className="text-xs font-bold text-green-700">
                           {formatCurrency(item.astrologerCommissionAmount)}
                         </p>
 
@@ -581,7 +480,7 @@ export default function AstrologerGiftHistory() {
 
                       {/* DHWANI COMMISSION */}
                       <td className="px-5 py-4">
-                        <p className="text-sm font-bold text-blue-700">
+                        <p className="text-xs font-bold text-blue-700">
                           {formatCurrency(item.dhwaniCommissionAmount)}
                         </p>
 
@@ -592,7 +491,6 @@ export default function AstrologerGiftHistory() {
 
                       {/* CONFIGURATION STATUS */}
                       <td className="px-5 py-4">
-
                         <span
                           className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${
                             item.commissionConfigured
@@ -600,33 +498,23 @@ export default function AstrologerGiftHistory() {
                               : "bg-orange-50 text-orange-700"
                           }`}
                         >
-                          {item.commissionConfigured
-                            ? "Configured"
-                            : "Not Configured"}
+                          {item.commissionConfigured ? "Sent" : "No"}
                         </span>
-
                       </td>
 
                       {/* DATE */}
-                      <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
+                      <td className="whitespace-nowrap px-5 py-4 text-xs text-gray-600">
                         {formatDate(item.createdAt)}
                       </td>
-
                     </tr>
-
                   ))}
-
                 </tbody>
-
               </table>
-
             </div>
 
             {/* PAGINATION */}
             <div className="flex flex-col gap-4 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-
               <div className="flex items-center gap-2 text-sm text-gray-500">
-
                 <span>Show</span>
 
                 <select
@@ -644,11 +532,9 @@ export default function AstrologerGiftHistory() {
                 </select>
 
                 <span>per page</span>
-
               </div>
 
               <div className="flex items-center justify-between gap-3">
-
                 <span className="text-sm font-medium text-gray-600">
                   Page {page} of {totalPages}
                 </span>
@@ -668,24 +554,17 @@ export default function AstrologerGiftHistory() {
                 >
                   Next
                 </button>
-
               </div>
-
             </div>
-
           </>
-
         )}
-
       </div>
-
     </div>
   );
 }
 
 // SUMMARY CARD
 function SummaryCard({ title, amount, subtitle, icon, color }) {
-
   const styles = {
     purple: "bg-purple-50 text-purple-700",
     green: "bg-green-50 text-green-700",
@@ -694,32 +573,20 @@ function SummaryCard({ title, amount, subtitle, icon, color }) {
   };
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md">
-
+    <div className="rounded-full border border-gray-100 bg-white p-5 shadow-sm transition hover:shadow-md">
       <div className="flex items-start justify-between">
-
         <div>
-          <p className="text-sm font-medium text-gray-500">
-            {title}
-          </p>
+          <p className="text-sm font-medium text-gray-500">{title}</p>
 
-          <h3 className="mt-2 text-2xl font-bold text-gray-900">
-            {amount}
-          </h3>
+          <h3 className="mt-2 text-2xl font-bold text-gray-900">{amount}</h3>
         </div>
 
         <div
-          className={`flex h-11 w-11 items-center justify-center rounded-xl text-xl ${styles[color]}`}
+          className={`flex h-11 w-11 items-center justify-center rounded-full text-xl ${styles[color]}`}
         >
           {icon}
         </div>
-
       </div>
-
-      <p className="mt-3 text-xs text-gray-500">
-        {subtitle}
-      </p>
-
     </div>
   );
 }
