@@ -1367,3 +1367,72 @@ export const UPDATE_ASTROLOGER_RANK = gql`
     }
   }
 `;
+
+
+export const GET_DOWNLOADED_KUNDALI_REPORT = gql`
+  query GetDownloadedKundaliReport(
+    $page: Int
+    $limit: Int
+    $query: String
+    $paymentStatus: PaymentStatus
+    $reportStatus: KundaliReportStatus
+    $productCode: String
+    $country: String
+    $state: String
+    $city: String
+    $platform: String
+    $downloadedOnly: Boolean
+    $startDate: String
+    $endDate: String
+  ) {
+    getdownloadedKundaliReport(
+      page: $page
+      limit: $limit
+      query: $query
+      paymentStatus: $paymentStatus
+      reportStatus: $reportStatus
+      productCode: $productCode
+      country: $country
+      state: $state
+      city: $city
+      platform: $platform
+      downloadedOnly: $downloadedOnly
+      startDate: $startDate
+      endDate: $endDate
+    ) {
+      success
+      message
+      total
+      currentPage
+      totalPages
+      limit
+
+      data {
+        id
+        userId
+        paymentOrderId       
+
+        userName
+        userMobile
+        productName
+        productCode
+        productImage    
+      
+        language
+        amount
+        finalPaidAmount
+        discountAmount
+        cashbackAmount
+        paidAt
+      
+        couponName
+        couponType
+        country
+        state
+        city
+        platform
+
+      }
+    }
+  }
+`;
