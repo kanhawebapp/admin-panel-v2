@@ -100,10 +100,10 @@ export default function CouponMain() {
   const validateCoupon = () => {
     const err = {};
 
-  if (!/^[A-Za-z0-9_-]{1,15}$/.test(coupon.code.trim())) {
-  err.code =
-    "Coupon code can contain only letters, numbers, _ and -, with a maximum of 15 characters";
-}
+    if (!/^[A-Za-z0-9_-]{1,15}$/.test(coupon.code.trim())) {
+      err.code =
+        "Coupon code can contain only letters, numbers, _ and -, with a maximum of 15 characters";
+    }
 
     if (!coupon.description.trim()) {
       err.description = "Description is required";
@@ -254,15 +254,14 @@ export default function CouponMain() {
         header: "Type",
         render: (row) => <span className="font-medium">{row.type}</span>,
       },
-         {
+      {
         header: "Applicable",
         render: (row) => <span className="font-medium">{row.applicable}</span>,
       },
-            {
+      {
         header: "Redem Limit",
         render: (row) => <span className="font-medium">{row.redeemLimit}</span>,
       },
-     
 
       {
         header: "Discount %",
@@ -274,7 +273,6 @@ export default function CouponMain() {
         render: (row) => row.couponCount ?? 0,
       },
 
-    
       {
         header: "Start Date",
         render: (row) =>
@@ -379,8 +377,6 @@ export default function CouponMain() {
           <div className="w-full max-w-5xl overflow-hidden rounded-3xl bg-white shadow-[0_25px_80px_rgba(0,0,0,0.20)] animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between bg-violet-400 px-8 py-3">
               <div className="flex items-center gap-4">
-             
-
                 <div>
                   <h2 className="text-xl font-bold text-black">
                     {editingCouponId ? "Edit Coupon" : "Create Coupon"}
@@ -403,7 +399,7 @@ export default function CouponMain() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-2 gap-y-2">
                 <div className="space-y-1">
                   <CustomInput
-                  className="w-[80%]"
+                    className="w-[80%]"
                     label="Coupon Code"
                     value={coupon.code}
                     onChange={(e) => handleChange("code", e.target.value)}
@@ -415,8 +411,7 @@ export default function CouponMain() {
                 </div>
                 <div className="space-y-1">
                   <CustomInput
-                                    className="w-[80%]"
-
+                    className="w-[80%]"
                     label="Description"
                     value={coupon.description}
                     onChange={(e) =>
@@ -430,24 +425,23 @@ export default function CouponMain() {
 
                 <div className="space-y-1">
                   <CustomDropdown
-                                    className="w-[80%]"
-
+                    className="w-[80%]"
                     label="Applicable On"
                     value={coupon.applicable}
                     onChange={(e) => handleChange("applicable", e.target.value)}
                   >
                     <option value="recharge">Recharge</option>
                     <option value="services">Services</option>
-                                        <option value="puja">Puja</option>
-
+                    <option value="puja">Puja</option>
+                    <option value="kundali-report">Kundali Report</option>
                   </CustomDropdown>
                   {errors.applicable && (
                     <p className="text-xs text-red-500">{errors.applicable}</p>
                   )}
                 </div>
                 <div className="space-y-1">
-                  <CustomDropdown                   className="w-[80%]"
-
+                  <CustomDropdown
+                    className="w-[80%]"
                     label="Coupon Type"
                     value={coupon.type}
                     onChange={(e) => handleChange("type", e.target.value)}
@@ -460,8 +454,8 @@ export default function CouponMain() {
                   )}
                 </div>
                 <div className="space-y-1">
-                  <CustomInput                   className="w-[80%]"
-
+                  <CustomInput
+                    className="w-[80%]"
                     label="Percentage"
                     type="number"
                     value={coupon.percentage}
@@ -472,8 +466,8 @@ export default function CouponMain() {
                   )}
                 </div>
                 <div className="space-y-1">
-                  <CustomInput                   className="w-[80%]"
-
+                  <CustomInput
+                    className="w-[80%]"
                     label="Max Discount"
                     type="number"
                     value={coupon.maxDiscount}
@@ -486,8 +480,8 @@ export default function CouponMain() {
                   )}
                 </div>
                 <div className="space-y-1">
-                  <CustomInput                   className="w-[80%]"
-
+                  <CustomInput
+                    className="w-[80%]"
                     label="Min Order Amount"
                     type="number"
                     value={coupon.minOrderAmount}
@@ -502,8 +496,8 @@ export default function CouponMain() {
                   )}
                 </div>
                 <div className="space-y-1">
-                  <CustomInput                   className="w-[80%]"
-
+                  <CustomInput
+                    className="w-[80%]"
                     label="Redeem Limit"
                     type="number"
                     value={coupon.redeemLimit}
@@ -516,8 +510,8 @@ export default function CouponMain() {
                   )}
                 </div>
                 <div className="space-y-1">
-                  <CustomInput                   className="w-[80%]"
-
+                  <CustomInput
+                    className="w-[80%]"
                     label="Coupon Count"
                     type="number"
                     value={coupon.couponCount}
@@ -530,8 +524,8 @@ export default function CouponMain() {
                   )}
                 </div>
                 <div className="space-y-1">
-                  <CustomInput                   className="w-[80%]"
-
+                  <CustomInput
+                    className="w-[80%]"
                     label="Start Date"
                     type="date"
                     value={coupon.startDate}
@@ -542,8 +536,8 @@ export default function CouponMain() {
                   )}
                 </div>
                 <div className="space-y-1">
-                  <CustomInput                   className="w-[80%]"
-
+                  <CustomInput
+                    className="w-[80%]"
                     label="End Date"
                     type="date"
                     value={coupon.endDate}

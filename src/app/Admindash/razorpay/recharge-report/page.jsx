@@ -12,6 +12,8 @@ import { exportPDF } from "@/components/utils/export/exportPDF";
 import { exportCSV } from "@/components/utils/export/exportCsv";
 import { printTable } from "@/components/utils/export/exportPrint";
 import ExportMenu from "@/components/Custom/ExportMenu";
+
+
 export default function RazorpayReports() {
   const [filters, setFilters] = useState({
     query: "",
@@ -25,7 +27,7 @@ export default function RazorpayReports() {
     minAmount: "",
     maxAmount: "",
     page: 1,
-    limit: 10,
+    limit: 30,
   });
   const client = useApolloClient();
 
@@ -147,7 +149,35 @@ export default function RazorpayReports() {
     setFilters(updated);
     fetchReports(updated);
   };
+  const formatExportRows = (rows) =>
+    rows.map((x) => ({
+      Date: x.createdAt ? new Date(x.createdAt).toLocaleString("en-IN") : "-",
 
+      Invoice: x.invoiceNo || "-",
+      Customer: x.userName || "-",
+      Mobile: x.mobile || "-",
+      RechargePack: x.rechargePackName || "-",
+      Coins: x.coins ?? 0,
+      PaidAmount: x.amount ?? 0,
+      TaxableAmount: x.taxableAmount ?? 0,
+      GST: x.gstRate ?? 0,
+      CGST: x.cgst ?? 0,
+      SGST: x.sgst ?? 0,
+      IGST: x.igst ?? 0,
+      TotalTax: x.totalTax ?? 0,
+      TotalAmount: x.totalAmount ?? 0,
+      PGCharge: x.pgCharge ?? 0,
+      PGTotal: x.pgTotal ?? 0,
+      ReceivableAmount: x.receivableAmount ?? 0,
+      Platform: x.platform || "-",
+      Provider: x.provider || "-",
+      Status: x.status || "-",
+      City: x.city || "-",
+      State: x.state || "-",
+      Country: x.country || "-",
+      OrderId: x.razorpayOrderId || "-",
+      PaymentId: x.razorpayPaymentId || "-",
+    }));
   const reportData = data?.getPaymentReports?.data || [];
   const summary = data?.getPaymentReports || {};
   const currentExportData = reportData.map((x) => ({
@@ -256,73 +286,74 @@ export default function RazorpayReports() {
     }));
   const exportData =
     selectedRows.length > 0 ? selectedExportData : currentExportData;
-  const handleExportAll = async () => {
-    const { data } = await client.query({
-      query: GET_PAYMENT_REPORTS,
-      variables: {
-        searchInput: {
-          ...buildSearchInput(filters),
-          page: 1,
-          limit: 100000,
+  const handleExportAll = async (format = "excel") => {
+    try {
+      const exportFilters = { ...filters };
+
+      const batchSize = 500;
+      let allRows = [];
+
+      // First request
+      const firstResponse = await client.query({
+        query: GET_PAYMENT_REPORTS,
+        variables: {
+          searchInput: {
+            ...buildSearchInput(exportFilters),
+            page: 1,
+            limit: batchSize,
+          },
         },
-      },
-      fetchPolicy: "network-only",
-    });
+        fetchPolicy: "network-only",
+      });
 
-    const allData =
-      data?.getPaymentReports?.data?.map((x) => ({
-        Date: new Date(x.createdAt).toLocaleString("en-IN"),
+      const firstResult = firstResponse?.data?.getPaymentReports;
 
-        Invoice: x.invoiceNo,
+      if (!firstResult) {
+        throw new Error("Unable to fetch payment reports");
+      }
 
-        Customer: x.userName,
+      allRows = [...(firstResult.data || [])];
 
-        Mobile: x.mobile,
+      const totalPages = firstResult.totalPages || 0;
 
-        RechargePack: x.rechargePackName,
+      // Fetch remaining pages
+      for (let page = 2; page <= totalPages; page++) {
+        const response = await client.query({
+          query: GET_PAYMENT_REPORTS,
+          variables: {
+            searchInput: {
+              ...buildSearchInput(exportFilters),
+              page,
+              limit: batchSize,
+            },
+          },
+          fetchPolicy: "network-only",
+        });
 
-        Coins: x.coins,
+        const pageRows = response?.data?.getPaymentReports?.data || [];
 
-        PaidAmount: x.amount,
+        allRows.push(...pageRows);
+      }
 
-        TaxableAmount: x.taxableAmount,
+      const formattedData = formatExportRows(allRows);
 
-        GST: x.gstRate,
+      if (!formattedData.length) {
+        alert("No records found for the selected filters.");
+        return;
+      }
 
-        CGST: x.cgst,
+      console.log("TOTAL FILTERED RECORDS:", allRows.length);
+      console.log("EXPORT DATA:", formattedData);
 
-        SGST: x.sgst,
-
-        IGST: x.igst,
-
-        TotalTax: x.totalTax,
-
-        TotalAmount: x.totalAmount,
-
-        PGCharge: x.pgCharge,
-
-        PGTotal: x.pgTotal,
-
-        ReceivableAmount: x.receivableAmount,
-
-        Platform: x.platform,
-
-        Provider: x.provider,
-
-        Status: x.status,
-
-        City: x.city,
-
-        State: x.state,
-
-        Country: x.country,
-
-        OrderId: x.razorpayOrderId,
-
-        PaymentId: x.razorpayPaymentId,
-      })) || [];
-
-    exportExcel(allData);
+      if (format === "csv") {
+        exportCSV(formattedData, "Payment Reports");
+      } else {
+        exportExcel(formattedData, "Payment Reports", "PaymentReports.xlsx");
+      }
+    } catch (error) {
+      console.error("Export failed:", error);
+      alert("Failed to export payment reports.");
+    }
   };
   const cards = [
     {
@@ -370,65 +401,65 @@ export default function RazorpayReports() {
   const invoiceRef = useRef(null);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
 
- const handleDownloadInvoice = async (row) => {
-  setSelectedInvoice(row);
+  const handleDownloadInvoice = async (row) => {
+    setSelectedInvoice(row);
 
-  setTimeout(async () => {
-    try {
-      if (!invoiceRef.current) {
-        console.error("Invoice element not found");
-        return;
+    setTimeout(async () => {
+      try {
+        if (!invoiceRef.current) {
+          console.error("Invoice element not found");
+          return;
+        }
+
+        const canvas = await html2canvas(invoiceRef.current, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          logging: false,
+        });
+
+        const pdf = new jsPDF({
+          orientation: "portrait",
+          unit: "mm",
+          format: "a4",
+        });
+
+        const pageWidth = 210;
+        const pageHeight = 297;
+
+        const ratio = canvas.width / canvas.height;
+
+        let imgWidth = pageWidth;
+        let imgHeight = pageWidth / ratio;
+
+        if (imgHeight > pageHeight) {
+          imgHeight = pageHeight;
+          imgWidth = pageHeight * ratio;
+        }
+
+        const x = (pageWidth - imgWidth) / 2;
+        const y = (pageHeight - imgHeight) / 2;
+
+        pdf.addImage(
+          canvas.toDataURL("image/png"),
+          "PNG",
+          x,
+          y,
+          imgWidth,
+          imgHeight,
+          undefined,
+          "FAST",
+        );
+
+        pdf.save(`Invoice-${row.invoiceNo || row.id}.pdf`);
+
+        setSelectedInvoice(null);
+      } catch (error) {
+        console.error("Invoice PDF download failed:", error);
+        setSelectedInvoice(null);
       }
-
-      const canvas = await html2canvas(invoiceRef.current, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: "#ffffff",
-        logging: false,
-      });
-
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4",
-      });
-
-      const pageWidth = 210;
-      const pageHeight = 297;
-
-      const ratio = canvas.width / canvas.height;
-
-      let imgWidth = pageWidth;
-      let imgHeight = pageWidth / ratio;
-
-      if (imgHeight > pageHeight) {
-        imgHeight = pageHeight;
-        imgWidth = pageHeight * ratio;
-      }
-
-      const x = (pageWidth - imgWidth) / 2;
-      const y = (pageHeight - imgHeight) / 2;
-
-      pdf.addImage(
-        canvas.toDataURL("image/png"),
-        "PNG",
-        x,
-        y,
-        imgWidth,
-        imgHeight,
-        undefined,
-        "FAST"
-      );
-
-      pdf.save(`Invoice-${row.invoiceNo || row.id}.pdf`);
-
-      setSelectedInvoice(null);
-    } catch (error) {
-      console.error("Invoice PDF download failed:", error);
-      setSelectedInvoice(null);
-    }
-  }, 500);
-};
+    }, 500);
+  };
   const columns = [
     {
       header: (
@@ -795,8 +826,8 @@ export default function RazorpayReports() {
             Reset
           </button>
           <ExportMenu
-            onExcel={() => exportExcel(exportData)}
-            onCSV={() => exportCSV(currentExportData, "Payment Reports")}
+            onExcel={() => handleExportAll("excel")}
+            onCSV={() => handleExportAll("csv")}
             onPDF={() =>
               exportPDF(
                 currentExportData,
@@ -812,7 +843,7 @@ export default function RazorpayReports() {
                 "PaymentReports.xlsx",
               )
             }
-            onExportAll={handleExportAll}
+            onExportAll={() => handleExportAll("excel")}
           />
         </div>
 
@@ -883,6 +914,31 @@ export default function RazorpayReports() {
           of <span className="font-semibold">{summary.totalCount || 0}</span>
           entries
         </div>
+        <div className="flex items-center gap-2 text-sm">
+  <span className="text-gray-500 whitespace-nowrap">
+    Rows per page:
+  </span>
+
+  <select
+    value={filters.limit}
+    onChange={(e) => {
+      const updated = {
+        ...filters,
+        limit: Number(e.target.value),
+        page: 1,
+      };
+
+      setFilters(updated);
+      setSelectedRows([]);
+      fetchReports(updated);
+    }}
+    className="border border-gray-300 rounded-lg px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-indigo-200"
+  >
+    <option value={30}>30</option>
+    <option value={50}>50</option>
+    <option value={100}>100</option>
+  </select>
+</div>
 
         <div className="flex items-center gap-2">
           <button
@@ -904,6 +960,7 @@ export default function RazorpayReports() {
           <span className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold">
             {filters.page}
           </span>
+
 
           <button
             disabled={filters.page >= (summary.totalPages || 1)}
