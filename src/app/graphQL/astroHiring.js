@@ -1436,3 +1436,167 @@ export const GET_DOWNLOADED_KUNDALI_REPORT = gql`
     }
   }
 `;
+
+export const CREATE_SUBSCRIPTION_PLAN = gql`
+  mutation CreateSubscriptionPlan(
+    $input: CreateSubscriptionPlanInput!
+  ) {
+    createSubscriptionPlan(input: $input) {
+      id
+      name
+      code
+      description
+      price
+      currency
+      validityDays
+      unlimitedSessions
+      sessionsPerPeriod
+      quotaPeriod
+      maxMinutesPerSession
+      allowedServices
+      badge
+      sortOrder
+      isPopular
+      isActive
+      details {
+        id
+        title
+        description
+        sortOrder
+        isActive
+      }
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+export const GET_SUBSCRIPTION_PLANS = gql`
+  query GetSubscriptionPlan(
+    $page: Int
+    $limit: Int
+    $search: String
+    $isActive: Boolean
+    $isPopular: Boolean
+    $quotaPeriod: SubscriptionQuotaPeriod
+    $filter: String
+  ) {
+    getSubscriptionPlan(
+      page: $page
+      limit: $limit
+      search: $search
+      isActive: $isActive
+      isPopular: $isPopular
+      quotaPeriod: $quotaPeriod
+      filter: $filter
+    ) {
+      data {
+        id
+        name
+        code
+        description
+        price
+        currency
+        validityDays
+        unlimitedSessions
+        sessionsPerPeriod
+        quotaPeriod
+        maxMinutesPerSession
+        allowedServices
+        badge
+        sortOrder
+        isPopular
+        isActive
+        totalSubscriptions
+        details {
+          id
+          planId
+          title
+          description
+          sortOrder
+          isActive
+          createdAt
+          updatedAt
+        }
+        createdAt
+        updatedAt
+      }
+      totalCount
+      currentPage
+      totalPages
+    }
+  }
+`;
+
+export const UPDATE_SUBSCRIPTION_PLAN = gql`
+  mutation UpdateSubscriptionPlan(
+    $id: ID!
+    $input: UpdateSubscriptionPlanInput!
+  ) {
+    updateSubscriptionPlan(
+      id: $id
+      input: $input
+    ) {
+      id
+      name
+      code
+      description
+      price
+      currency
+      validityDays
+      unlimitedSessions
+      sessionsPerPeriod
+      quotaPeriod
+      maxMinutesPerSession
+      allowedServices
+      badge
+      sortOrder
+      isPopular
+      isActive
+      totalSubscriptions
+      details {
+        id
+        title
+        description
+      }
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+export const DELETE_SUBSCRIPTION_PLAN = gql`
+  mutation DeleteSubscriptionPlan($id: ID!) {
+    deleteSubscriptionPlan(id: $id) {
+      success
+      message
+      id
+    }
+  }
+`;
+export const SAVE_SUBSCRIPTION_PLAN_ASTROLOGERS = gql`
+  mutation SaveSubscriptionPlanAstrologers(
+    $planId: ID!
+    $astrologers: [SubscriptionPlanAstrologerInput!]!
+  ) {
+    saveSubscriptionPlanAstrologers(
+      planId: $planId
+      astrologers: $astrologers
+    )
+  }
+`;
+export const GET_SUBSCRIPTION_PLAN_ASTROLOGERS = gql`
+  query GetSubscriptionPlanAstrologers($planId: ID!) {
+    getSubscriptionPlanAstrologers(planId: $planId) {
+      id
+      price
+      astrologer {
+        id
+        displayName
+        profilePic
+        experience
+        
+      }
+    }
+  }
+`;
